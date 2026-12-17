@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "tidal-redline",
+  "title": "Tidal Redline",
+  "platform": "gbc",
+  "status": "development",
+  "version": "Tempest Cup",
+  "genre": [
+    "Racing"
+  ],
+  "tags": [
+    "Arcade"
+  ],
+  "description": "Race across three coasts, skim a rival’s hull for charge and chase your own ghost through the neon harbor.",
+  "instructions": "Choose World Cup and hold A through the countdown. Draft behind a rival and collect lightning diamonds. Qualify in the top three, then the top two, then win the final race.",
+  "controls": [
+    "← →   Steer or choose an event",
+    "A   Enter, accelerate or retry",
+    "B   Guide or boost while accelerating",
+    "Start   Pause or resume",
+    "Select   Quit while paused"
+  ],
+  "repository": "https://github.com/chrisbremmer/tidal-redline",
+  "supportedHardware": [
+    "Game Boy Color",
+    "ModRetro Chromatic"
+  ],
+  "screenshots": [
+    "docs/courses.png",
+    "docs/replay.gif"
+  ],
+  "documents": [
+    "README.md"
+  ],
+  "builds": [
+    {
+      "rom": "dist/tidal-redline.gbc",
+      "version": "Tempest Cup",
+      "channel": "development",
+      "commit": "616b02546340b485b2486bcd853f56a44d64744b",
+      "sha256": "a5ef13697015fc6b570b8b61294722d3eb869639a65c49ceee5ff956ed826516"
+    }
+  ],
+  "cover": "cabinet/cover.jpg"
+}
