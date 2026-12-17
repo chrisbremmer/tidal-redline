@@ -202,6 +202,17 @@ def play(rom):
     try:
         check(reboot.records() == records and all(records), "lost times on cold boot")
         print("PASS records on cold boot", records)
+        reboot.press("right")
+        reboot.label(14, "GHOST")
+        reboot.press("a")
+        reboot.wait(RACE)
+        reboot.frame((), 90)
+        check(reboot.byte("ghost_active") and reboot.word("ghost_d") > 200,
+              "recorded boat failed to leave starting line")
+        check(reboot.word("distance") == 0, "ghost moved live boat")
+        check(any(reboot.mem[p+3] == 5 and reboot.mem[p+2] in (16,24,32)
+                  for p in range(0xfe00,0xfea0,4)), "ghost sprite absent")
+        print("PASS saved ghost races independently of stationary player")
     finally:
         reboot.game.stop(save=False)
 

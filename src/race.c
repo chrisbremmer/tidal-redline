@@ -9,7 +9,7 @@ static i16 offset, pan;
 static u8 cooldown, message_time, seconds, passed, slip;
 static i8 force;
 static const i8 maps[3][25]={
-    {0,0,18,28,0,-26,-18,0,0,28,36,16,-12,-28,0,0,-36,-24,16,32,22,0,-18,0,0},
+    {0,0,22,32,30,0,-30,-30,-12,0,26,32,0,-16,-28,-36,-32,0,16,32,28,0,-18,0,0},
     {0,12,-24,-40,0,30,38,-18,-36,8,0,0,42,42,-30,-34,0,-40,6,38,-26,0,22,0,0},
     {0,-24,-42,22,44,0,-38,24,-40,-44,10,38,0,0,48,-10,-46,40,20,-44,32,-32,12,0,0}
 };
@@ -53,6 +53,7 @@ void reset_race(void){
         rival[i]=260+i*388;
         rival_lane[i]=lanes[i];
     }
+    ghost_start();
     open_track();
     music(course+2);
     sfx(FX_BEEP);
@@ -81,7 +82,7 @@ static void helm(void){
     if(force<target) {force+=5; if(force>target) force=target;}
     if(force>target) {force-=5; if(force<target) force=target;}
     steer=force<-5?-1:force>5?1:0;
-    i8 drift=((i16)curve*throttle)>>10;
+    i8 drift=((i16)curve*throttle+256)>>9;
     pan+=drift;
     horizon=pan>>5;
     offset+=force-drift;
@@ -100,7 +101,8 @@ static void traffic(void){
         u16 p=rival[i];
         // Fixed speed plus quarter-step cadence per skipper.
         if(p>=FINISH){ ++rank; continue; }
-        p+=16+i+course+((elapsed&3)==i%4);
+        p+=18+i+((elapsed&3)<(course==0?1:course==1?3:4));
+        if(course==2 && (elapsed&1)) ++p;
         rival[i]=p;
         i16 wobble=((elapsed>>1)+i*41)&127;
         if(wobble>64) wobble=128-wobble;
@@ -136,6 +138,7 @@ void drive(void){
     u16 last=distance;
     distance+=throttle>>3;
     if(!trial) traffic();
+    ghost_tick();
     if(distance>=bolt){
         if(separation(bolt_lane)<18) reward(64,CHARGE,FX_PICKUP);
         bolt+=3072;

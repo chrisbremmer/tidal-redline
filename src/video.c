@@ -157,6 +157,7 @@ void present(void){
 // stack. Output one horizontal strip directly to the shadow OAM page.
 // B = cells left, C = y, D = tile, E = x, HL = OAM cursor.
 static void sprite(i16 x,u8 y,u8 tile,u8 ink,u8 width) __naked {
+    x; y; tile; ink; width;
     __asm
         ld c,a
         bit 7,d
@@ -257,6 +258,11 @@ void draw(void){
         i16 x=project(rival_lane[i],z);
         sprite(x,48+z,w==3?16:w==2?24:32,i<3?i+1:i-2,w);
         if(w>1 && throttle) sprite(x,59+z,48+2*anim,5,1);
+    }
+    if(ghost_active && ghost_d>distance && ghost_d-distance<3200u){
+        u8 z=plane(ghost_d-distance);
+        if(z<54 || !(tick&2))
+            sprite(project(ghost_x,z),48+z,z>=48?16:z>=23?24:32,5,z>=48?3:z>=23?2:1);
     }
     i16 gap=bolt-distance;
     if(bolt>=distance && gap>=0 && gap<3100){

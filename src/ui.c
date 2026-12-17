@@ -70,7 +70,7 @@ void menu_screen(void) BANKED{
         line(16,"A  BACK");
         return;
     }
-    line(14,choice? "TIME TRIAL":"- WORLD CUP -");
+    line(14,choice? (best[choice-1]?"TIME TRIAL + GHOST":"TIME TRIAL"):"- WORLD CUP -");
     center(choice? names[choice-1]:"THREE RACES");
     row[1]=235; row[18]=234;
     set_bkg_tiles(0,15,20,1,row);
@@ -99,9 +99,9 @@ void bars(void) BANKED{
         bottom[i+1]=238+(level>8*i+8?8:level>8*i?level-8*i:0);
     }
     if(state==READY){
-        center(names[course]);
+        center(trial && best[course]?"GHOST RACE":names[course]);
         memcpy(bottom,row,20);
-        text(top,6,"READY");
+        text(top,5,"READY ");
         top[11]=194+((count-1)/50);
     }else if(elapsed<42) text(bottom,13,"GO!");
     else if(turbo) text(bottom,13,"BURN!");
@@ -146,24 +146,4 @@ void panel(void) BANKED{
         line(9,state==CUP_WIN?"A  TITLE":(won && !trial)?"A NEXT   B TITLE":"A RETRY   B TITLE");
     }
     WY_REG=56;
-}
-
-// Per-course complement rejects blank or interrupted SRAM writes.
-static volatile u16 *const records=(volatile u16 *)0xa000;
-void load_records(void) BANKED{
-    ENABLE_RAM;
-    for(u8 i=0;i<3;i++){
-        u16 v=records[2*i];
-        if((v^records[2*i+1])==65535u && v>=1500 && v<=2880) best[i]=v;
-    }
-    DISABLE_RAM;
-}
-void save_result(void) BANKED{
-    if(best[course] && best[course]<=elapsed) return;
-    personal=1;
-    best[course]=elapsed;
-    ENABLE_RAM;
-    records[2*course]=elapsed;
-    records[2*course+1]=~elapsed;
-    DISABLE_RAM;
 }
