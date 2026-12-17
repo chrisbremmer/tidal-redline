@@ -88,9 +88,9 @@ void bars(void) BANKED{
         text(top,0,"P /6");
         top[1]=193+rank;
     }
-    text(top,6,"T");
+    top[6]=222;
     number(top,7,clock_left,2);
-    top[9]=220;
+    top[9]=221;
     number(top,13,throttle,3);
     text(top,17,"KMH");
     bottom[0]=237;
@@ -111,7 +111,7 @@ void bars(void) BANKED{
     else if(message==IMPACT) text(bottom,13,"CRASH");
     else if(message==DRAFT) text(bottom,13,"DRAFT");
     else{
-        number(bottom,14,(distance>>1)/246,2);
+        number(bottom,14,((distance>>8)*100u)/192u,2);
         text(bottom,16,"/100");
     }
 }

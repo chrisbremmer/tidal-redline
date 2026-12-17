@@ -7,7 +7,7 @@ __at (0xd000) u8 stream[3072];
 __at (0xcf00) u8 scroll[145];
 u8 top[20], bottom[20];
 static u8 phase;
-static volatile OAM_item_t *next_obj;
+static u8 cursor;
 
 // Page-aligned so LY indexes the scanline directly. CGB double speed.
 void hblank(void) __naked {
@@ -153,22 +153,78 @@ void present(void){
 }
 
 // All positions are screen-space centres at the waterline.
-static void sprite(i16 x,u8 y,u8 tile,u8 ink,u8 width){
-    x+=8-width*4;
-    i8 change=(ink&S_FLIPX)?-2:2;
-    volatile OAM_item_t *o=next_obj;
-    while(width--){
-        if(x>0 && x<168 && o<shadow_OAM+40){
-            o->x=(u8)x;
-            o->y=y;
-            o->tile=tile;
-            o->prop=ink;
-            ++o;
-        }
-        x+=8;
-        tile+=change;
-    }
-    next_obj=o;
+// SDCC/SM83 passes x in DE, y in A and the remaining bytes on the
+// stack. Output one horizontal strip directly to the shadow OAM page.
+// B = cells left, C = y, D = tile, E = x, HL = OAM cursor.
+static void sprite(i16 x,u8 y,u8 tile,u8 ink,u8 width) __naked {
+    __asm
+        ld c,a
+        bit 7,d
+        jr z,00990$
+        ld a,e
+        cp #224
+        jr c,00994$
+    00990$:
+        ldhl sp,#4
+        ld a,(hl)
+        ld b,a
+        add a
+        add a
+        ld d,a
+        ld a,e
+        add #8
+        sub d
+        ld e,a
+        dec hl
+        dec hl
+        ld d,(hl)
+        ld a,(_cursor)
+        ld l,a
+        ld h,#>_shadow_OAM
+    00991$:
+        ld a,l
+        cp #160
+        jr nc,00993$
+        ld a,e
+        cp #168
+        jr nc,00992$
+        ld a,c
+        ld (hl+),a
+        ld a,e
+        ld (hl+),a
+        ld a,d
+        ld (hl+),a
+        push hl
+        ldhl sp,#5
+        ld a,(hl)
+        pop hl
+        ld (hl+),a
+    00992$:
+        push hl
+        ldhl sp,#5
+        bit 5,(hl)
+        pop hl
+        jr z,00995$
+        dec d
+        dec d
+        dec d
+        dec d
+    00995$:
+        inc d
+        inc d
+        ld a,e
+        add #8
+        ld e,a
+        dec b
+        jr nz,00991$
+    00993$:
+        ld a,l
+        ld (_cursor),a
+    00994$:
+        pop hl
+        add sp,#3
+        jp (hl)
+    __endasm;
 }
 static i16 project(i8 position,u8 z){
     return 80+(i8)(48-scroll[47+z])+(((i16)position*(z+5))>>6);
@@ -176,7 +232,7 @@ static i16 project(i8 position,u8 z){
 static u8 plane(i16 gap){return depth[((u16)(gap+80))>>3];}
 
 void draw(void){
-    next_obj=shadow_OAM;
+    cursor=0;
     u8 anim=(tick>>2)&1;
     u8 y=115+((tick>>3)&1);
     i8 lean=steer;
@@ -199,7 +255,7 @@ void draw(void){
         if((u16)(gap+75)>3275 || rival[i]>=FINISH || trial || rival[i]>distance+3200u) continue;
         u8 z=plane(gap), w=z>=48?3:z>=23?2:1;
         i16 x=project(rival_lane[i],z);
-        sprite(x,48+z,w==3?16:w==2?24:32,1+i%3,w);
+        sprite(x,48+z,w==3?16:w==2?24:32,i<3?i+1:i-2,w);
         if(w>1 && throttle) sprite(x,59+z,48+2*anim,5,1);
     }
     i16 gap=bolt-distance;
@@ -220,5 +276,5 @@ void draw(void){
             sprite(curve>0?x-edge:x+edge,43+z,curve>0?82:80,curve>0?4|S_FLIPX:4,2);
         }
     }
-    while(next_obj<shadow_OAM+40) (next_obj++)->y=0;
+    hide_sprites_range(cursor>>2,40);
 }
