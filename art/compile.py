@@ -92,9 +92,62 @@ def craft():
     emit("boats",[v for y in range(0,96,16) for x in range(0,32,8)
                   for dy in (0,8) for v in tile(im,x,y+dy)])
 
+def font():
+    # Five columns per letter, rows as bit masks.
+    patterns=[
+    [0]*7,
+    [14,17,19,21,25,17,14],[4,12,4,4,4,4,14],[14,17,1,2,4,8,31],
+    [30,1,1,14,1,1,30],[2,6,10,18,31,2,2],[31,16,16,30,1,1,30],
+    [14,16,16,30,17,17,14],[31,1,2,4,4,8,8],[14,17,17,14,17,17,14],
+    [14,17,17,15,1,1,14],
+    [14,17,17,31,17,17,17],[30,17,17,30,17,17,30],[15,16,16,16,16,16,15],
+    [30,17,17,17,17,17,30],[31,16,16,30,16,16,31],[31,16,16,30,16,16,16],
+    [15,16,16,19,17,17,15],[17,17,17,31,17,17,17],[14,4,4,4,4,4,14],
+    [7,2,2,2,2,18,12],[17,18,20,24,20,18,17],[16,16,16,16,16,16,31],
+    [17,27,21,21,17,17,17],[17,25,25,21,19,19,17],[14,17,17,17,17,17,14],
+    [30,17,17,30,16,16,16],[14,17,17,17,21,18,13],[30,17,17,30,20,18,17],
+    [15,16,16,14,1,1,30],[31,4,4,4,4,4,4],[17,17,17,17,17,17,14],
+    [17,17,17,17,17,10,4],[17,17,17,21,21,21,10],[17,17,10,4,10,17,17],
+    [17,17,10,4,4,4,4],[31,1,2,4,8,16,31],
+    [0,4,4,0,4,4,0],[0,0,0,0,0,6,6],[1,1,2,4,8,16,16],[0,0,0,31,0,0,0],
+    [4,4,4,4,4,0,4],[16,24,28,30,28,24,16],[1,3,7,15,7,3,1],[0,4,4,31,4,4,0],
+    [6,12,12,31,6,12,8]]
+    im=Image.new("P",(512,8))
+    for n,rows in enumerate(patterns):
+        for y,bits in enumerate(rows):
+            for x in range(5):
+                if bits&(16>>x):
+                    for dx in (1,2):
+                        im.putpixel((8*n+x+dx,y),2 if n in (42,43,45) else 3 if y<5 else 1)
+    for i in range(9):
+        for x in range(8):
+            for y in range(1,7):
+                im.putpixel(((46+i)*8+x,y), (3 if y==1 else 2 if i==8 else 1) if x<i else int(y==6))
+    emit("letters",[v for i in range(55) for v in tile(im,i*8,0)])
+
+def poster():
+    bank(5)
+    im=Image.open(OUT/'poster.png')
+    ts,ids,attrs=background(im)
+    print('Poster',len(ts)//16,'tiles')
+    assert len(ts)<=448*16
+    emit("logo",ts+[0]*(448*16-len(ts)))
+    emit("logo_ids",[i if i<192 else i-192 for i in ids])
+    emit("logo_attr",[a+(8 if i>=192 else 0) for i,a in zip(ids,attrs)])
+    emit("logo_pal",palette(im,32),True)
+
 if __name__=="__main__":
     header=(OUT/"gfx.h").open("w")
+    bank(1)
+    emit("lateral",[(round(x*(y+5)/72)+48)%256 for x in range(-72,73,2) for y in range(96)])
+    emit("turn",[round(-x*((67-y)/67)**2)%256 for x in range(-48,49,2) for y in range(96)])
+    emit("depth",[min(95,max(0,round(72*300/(d+300))-5)) for d in range(-80,4096,8)])
     bank(3)
     water()
-    if (OUT/"craft.png").exists(): craft()
-    if (OUT/"horizon2.png").exists(): skyline()
+    craft()
+    font()
+    fx=Image.open(OUT/"effects.png")
+    emit("effects",[v for y in range(0,96,16) for x in range(0,32,8)
+                  for dy in (0,8) for v in tile(fx,x,y+dy)])
+    skyline()
+    if (OUT/"poster.png").exists(): poster()
