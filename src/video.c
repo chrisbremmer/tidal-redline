@@ -4,12 +4,25 @@
 // The active bank of WRAM holds 8 aligned DMA sources. Each frame is a
 // complete tile map below the horizon. The attribute map never moves.
 __at (0xd000) u8 stream[3072];
-u8 scroll[145], top[20], bottom[20];
+__at (0xcf00) u8 scroll[145];
+u8 top[20], bottom[20];
 static u8 phase;
-static u8 used;
+static volatile OAM_item_t *next_obj;
 
-void hblank(void) CRITICAL INTERRUPT {
-    SCX_REG = scroll[LY_REG];
+// Page-aligned so LY indexes the scanline directly. CGB double speed.
+void hblank(void) __naked {
+    __asm
+        push af
+        push hl
+        ldh a,(#0x44)
+        ld l,a
+        ld h,#0xcf
+        ld a,(hl)
+        ldh (#0x43),a
+        pop hl
+        pop af
+        reti
+    __endasm;
 }
 ISR_VECTOR(VECTOR_STAT, hblank)
 
@@ -89,16 +102,40 @@ void open_track(void){
     video_on(1);
 }
 
+static const u8 *row_a, *row_b;
+static void compose(void) __naked {
+    // Add two ROM rows with no multiplies or stack temporaries.
+    __asm
+        ld hl,#_row_a
+        ld a,(hl+)
+        ld e,a
+        ld d,(hl)
+        ld hl,#_row_b
+        ld a,(hl+)
+        ld h,(hl)
+        ld l,a
+        ld bc,#0xcf2f
+    00919$:
+        .rept 8
+            ld a,(de)
+            add (hl)
+            ld (bc),a
+            inc de
+            inc hl
+            inc c
+        .endm
+        ld a,c
+        cp #143
+        jr nz,00919$
+        ret
+    __endasm;
+}
 void raster(void){
     // HBlank on line n sets horizontal scroll for line n+1.
-    const u8 *a=lateral+((u16)((lane+72)>>1))*96u;
-    const u8 *b=turn+((u16)((curve+48)>>1))*96u;
+    row_a=lateral+((u16)((lane+72)>>1))*96u;
+    row_b=turn+((u16)((curve+48)>>1))*96u;
     memset(scroll+7,horizon,40);
-    u8 *p=scroll+47;
-    for(u8 i=24;i;--i) {
-        *p++=*a++ + *b++; *p++=*a++ + *b++;
-        *p++=*a++ + *b++; *p++=*a++ + *b++;
-    }
+    compose();
 }
 void present(void){
     vsync();
@@ -118,25 +155,28 @@ void present(void){
 // All positions are screen-space centres at the waterline.
 static void sprite(i16 x,u8 y,u8 tile,u8 ink,u8 width){
     x+=8-width*4;
+    i8 change=(ink&S_FLIPX)?-2:2;
+    volatile OAM_item_t *o=next_obj;
     while(width--){
-        if(x>0 && x<168 && used<40){
-            shadow_OAM[used].x=x;
-            shadow_OAM[used].y=y;
-            shadow_OAM[used].tile=tile;
-            shadow_OAM[used].prop=ink;
-            ++used;
+        if(x>0 && x<168 && o<shadow_OAM+40){
+            o->x=(u8)x;
+            o->y=y;
+            o->tile=tile;
+            o->prop=ink;
+            ++o;
         }
         x+=8;
-        tile+=(ink&S_FLIPX)?-2:2;
+        tile+=change;
     }
+    next_obj=o;
 }
 static i16 project(i8 position,u8 z){
-    return 80+(i8)(48-scroll[47+z])+(((i16)position*(z+5))/72);
+    return 80+(i8)(48-scroll[47+z])+(((i16)position*(z+5))>>6);
 }
 static u8 plane(i16 gap){return depth[((u16)(gap+80))>>3];}
 
 void draw(void){
-    used=0;
+    next_obj=shadow_OAM;
     u8 anim=(tick>>2)&1;
     u8 y=115+((tick>>3)&1);
     i8 lean=steer;
@@ -156,29 +196,29 @@ void draw(void){
     }
     for(u8 i=0;i<PILOTS;i++){
         i16 gap=rival[i]-distance;
-        if(gap < -75 || gap>3200 || trial) continue;
+        if((u16)(gap+75)>3275 || rival[i]>=FINISH || trial || rival[i]>distance+3200u) continue;
         u8 z=plane(gap), w=z>=48?3:z>=23?2:1;
         i16 x=project(rival_lane[i],z);
         sprite(x,48+z,w==3?16:w==2?24:32,1+i%3,w);
-        if(w>1) sprite(x,59+z,48+2*anim,5,1);
+        if(w>1 && throttle) sprite(x,59+z,48+2*anim,5,1);
     }
     i16 gap=bolt-distance;
-    if(gap>=0 && gap<3100){
+    if(bolt>=distance && gap>=0 && gap<3100){
         u8 z=plane(gap);
         sprite(project(bolt_lane,z),48+z-anim,z>=42?40:64+(z>=30?6:z>=20?4:z>=12?2:0),4,z>=42?2:1);
     }
     // Paired course markers and a bank of directional signs.
-    u16 d=512-(distance&511);
-    for(u8 i=0;i<4;i++,d+=512){
+    u16 d=256-(distance&255);
+    for(u8 i=0;i<4;i++,d+=256){
         u8 z=plane(d);
         i16 x=project(0,z);
         u8 edge=z+9;
         u8 t=z>42?62:z>23?60:z>12?58:56;
         sprite(x-edge,48+z,t,7,1);
         sprite(x+edge,48+z,t,7|S_FLIPX,1);
-        if(i==0 && (curve>20 || curve<-20)){
+        if(i==1 && (curve>20 || curve<-20)){
             sprite(curve>0?x-edge:x+edge,43+z,curve>0?82:80,curve>0?4|S_FLIPX:4,2);
         }
     }
-    hide_sprites_range(used,40);
+    while(next_obj<shadow_OAM+40) (next_obj++)->y=0;
 }

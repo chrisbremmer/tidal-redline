@@ -23,10 +23,16 @@ void text(u8 *dest,u8 x,const char *s){
     while(*s && x<20) dest[x++]=glyph(*s++);
 }
 void number(u8 *dest,u8 x,u16 value,u8 len){
-    while(len){
-        dest[x+--len]=193+value%10;
-        value/=10;
+    // HUD fields are bounded by 999. Keep division off the hot path.
+    u8 digit=193;
+    if(len==3){
+        while(value>=100){ ++digit; value-=100; }
+        dest[x++]=digit;
+        digit=193;
     }
+    while(value>=10){ ++digit; value-=10; }
+    dest[x++]=digit;
+    dest[x]=193+value;
 }
 static void timer(u8 *dest,u8 x,u16 frames){
     if(!frames) {text(dest,x,"--.--"); return;}
@@ -84,7 +90,7 @@ void bars(void) BANKED{
     }
     text(top,6,"T");
     number(top,7,clock_left,2);
-    text(top,10,"S");
+    top[9]=220;
     number(top,13,throttle,3);
     text(top,17,"KMH");
     bottom[0]=237;
@@ -105,7 +111,7 @@ void bars(void) BANKED{
     else if(message==IMPACT) text(bottom,13,"CRASH");
     else if(message==DRAFT) text(bottom,13,"DRAFT");
     else{
-        number(bottom,14,distance/492,2);
+        number(bottom,14,(distance>>1)/246,2);
         text(bottom,16,"/100");
     }
 }

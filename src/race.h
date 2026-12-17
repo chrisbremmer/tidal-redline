@@ -21,7 +21,8 @@ extern u8 state, course, trial, rank, fuel, throttle, turbo, stun, message, cloc
 extern u8 pad, press, tick, count, horizon, flash, won, personal, points, choice;
 extern i8 lane, curve, steer, rival_lane[PILOTS], bolt_lane;
 extern u16 distance, rival[PILOTS], bolt, elapsed, best[3];
-extern u8 top[20], bottom[20], scroll[145];
+extern u8 top[20], bottom[20];
+extern __at (0xcf00) u8 scroll[145];
 void reset_race(void);
 void drive(void);
 void open_track(void);

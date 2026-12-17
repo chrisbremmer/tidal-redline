@@ -99,7 +99,8 @@ static void traffic(void){
     for(u8 i=0;i<PILOTS;++i){
         u16 p=rival[i];
         // Fixed speed plus quarter-step cadence per skipper.
-        if(p<FINISH) p+=16+i+course+((elapsed&3)==i%4);
+        if(p>=FINISH){ ++rank; continue; }
+        p+=16+i+course+((elapsed&3)==i%4);
         rival[i]=p;
         i16 wobble=((elapsed>>1)+i*41)&127;
         if(wobble>64) wobble=128-wobble;
