@@ -70,6 +70,13 @@ void menu_screen(void) BANKED{
         line(16,"A  BACK");
         return;
     }
+    if(choice==4){
+        line(14,"* TEMPEST CUP *");
+        line(15,"<  MIRROR STORM  >");
+        line(16,"FASTER RIVALS");
+        line(17,"A RACE    B GUIDE");
+        return;
+    }
     line(14,choice? (best[choice-1]?"TIME TRIAL + GHOST":"TIME TRIAL"):"- WORLD CUP -");
     center(choice? names[choice-1]:"THREE RACES");
     row[1]=235; row[18]=234;
@@ -78,7 +85,7 @@ void menu_screen(void) BANKED{
         center("BEST  --.--");
         timer(row,10,best[choice-1]);
         set_bkg_tiles(0,16,20,1,row);
-    }else line(16,"");
+    }else line(16,unlocked?"LEFT FOR TEMPEST":"");
     line(17,"A RACE    B GUIDE");
 }
 void bars(void) BANKED{
@@ -108,6 +115,7 @@ void bars(void) BANKED{
     else if(message==SKIM) text(bottom,13,"SKIM!");
     else if(message==SPLIT) text(bottom,13,"HALF");
     else if(message==IMPACT) text(bottom,13,"CRASH");
+    else if(distance>46500u) text(bottom,13,"FINISH!");
     else if(turbo) text(bottom,13,"BURN!");
     else if(message==DRAFT) text(bottom,13,"DRAFT");
     else{
@@ -137,10 +145,14 @@ void panel(void) BANKED{
         center("TIME    --.--");
         timer(row,11,elapsed);
         set_win_tiles(0,4,20,1,row);
-        center("BEST    --.--");
-        timer(row,11,best[course]);
+        if(tempest) center("TEMPEST CUP");
+        else {
+            center("BEST    --.--");
+            timer(row,11,best[course]);
+        }
         set_win_tiles(0,5,20,1,row);
         if(state==CUP_WIN){
+            line(6,tempest?"STORM MASTER":"TEMPEST UNLOCKED");
             center("CUP POINTS   00/30");
             number(row,14,points,2);
             set_win_tiles(0,7,20,1,row);

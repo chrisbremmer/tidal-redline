@@ -8,6 +8,7 @@ u16 distance, rival[PILOTS], bolt, elapsed, best[3];
 static i16 offset, pan;
 static u8 cooldown, message_time, seconds, passed, slip;
 static i8 force;
+u8 tempest;
 static const i8 maps[3][25]={
     {0,0,22,32,30,0,-30,-30,-12,0,26,32,0,-16,-28,-36,-32,0,16,32,28,0,-18,0,0},
     {0,12,-24,-40,0,30,38,-18,-36,8,0,0,42,42,-30,-34,0,-40,6,38,-26,0,22,0,0},
@@ -49,6 +50,7 @@ void reset_race(void){
     count=150;
     bolt=2600;
     bolt_lane=pickup[course*4];
+    if(tempest) bolt_lane=-bolt_lane;
     for(u8 i=0;i<PILOTS;++i){
         rival[i]=260+i*388;
         rival_lane[i]=lanes[i];
@@ -74,6 +76,7 @@ static void helm(void){
     u8 index=distance>>11;
     i16 delta=(i16)(maps[course][index+1]-maps[course][index]);
     curve=maps[course][index]+((delta*((distance>>4)&127))>>7);
+    if(tempest) curve=-curve;
     i8 target=0;
     if(!stun){
         if(pad&J_LEFT) target=-25;
@@ -103,6 +106,7 @@ static void traffic(void){
         if(p>=FINISH){ ++rank; continue; }
         p+=18+i+((elapsed&3)<(course==0?1:course==1?3:4));
         if(course==2 && (elapsed&1)) ++p;
+        if(tempest) p+=1+((elapsed&3)==0);
         rival[i]=p;
         i16 wobble=((elapsed>>1)+i*41)&127;
         if(wobble>64) wobble=128-wobble;
@@ -143,6 +147,7 @@ void drive(void){
         if(separation(bolt_lane)<18) reward(64,CHARGE,FX_PICKUP);
         bolt+=3072;
         bolt_lane=pickup[((bolt/3072)+course*4)&15];
+        if(tempest) bolt_lane=-bolt_lane;
     }
     if(last<FINISH/2 && distance>=FINISH/2){
         reward(28,SPLIT,FX_CHECK);
@@ -154,11 +159,14 @@ void drive(void){
     }
     if(distance>=FINISH || !clock_left){
         won=distance>=FINISH && (trial || rank<=3-course);
-        if(distance>=FINISH) save_result();
+        if(distance>=FINISH && !tempest) save_result();
         state=RESULT;
         if(won && !trial){
             points+=places[rank-1];
-            if(course==2) state=CUP_WIN;
+            if(course==2){
+                state=CUP_WIN;
+                if(!unlocked) unlock_cup();
+            }
         }
         music(won?5:6);
     }

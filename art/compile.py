@@ -185,7 +185,7 @@ if __name__=="__main__":
       "......322222222223......",
       ".....33333333333333.....",
     ]
-    icons=Image.new("P",(48,16))
+    icons=Image.new("P",(64,16))
     for y,line in enumerate(prize):
         for x,pix in enumerate(line):
             if pix!='.': icons.putpixel((x,y),int(pix))
@@ -194,6 +194,11 @@ if __name__=="__main__":
             icons.putpixel((26+y//2,y),1)
         icons.putpixel((32+7-y//2,y),1 if y>6 else 2)
         icons.putpixel((40+7-y//3,y),1 if y>8 else 2)
-    emit("prizes",[v for x in range(0,48,8) for y in (0,8) for v in tile(icons,x,y)])
+        for x in range(8):
+            if x==0 or y<8:
+                icons.putpixel((48+x,y),1 if x and y<8 and ((x>>1)^(y>>1))&1 else 3)
+        if y<6:
+            icons.putpixel((56+5-y//2,y),2 if y<4 else 1)
+    emit("prizes",[v for x in range(0,64,8) for y in (0,8) for v in tile(icons,x,y)])
     skyline()
     if (OUT/"poster.png").exists(): poster()

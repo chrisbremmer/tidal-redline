@@ -27,7 +27,9 @@ static void lobby(void){
         return;
     }
     if(press&(J_LEFT|J_RIGHT|J_UP|J_DOWN)){
-        choice=(choice+((press&(J_LEFT|J_UP))?3:1))&3;
+        u8 end=unlocked?4:3;
+        if(press&(J_LEFT|J_UP)) choice=choice?choice-1:end;
+        else choice=choice==end?0:choice+1;
         menu_screen();
         sfx(FX_SELECT);
     }else if(press&(J_SELECT|J_B)){
@@ -35,7 +37,8 @@ static void lobby(void){
         menu_screen();
     }else if(press&(J_START|J_A)){
         points=0;
-        trial=choice!=0;
+        tempest=choice==4;
+        trial=choice!=0 && !tempest;
         course=trial?choice-1:0;
         reset_race();
     }

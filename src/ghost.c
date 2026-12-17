@@ -53,8 +53,18 @@ static u16 checksum(volatile sample_t *p,u16 n){
     return sum;
 }
 
+u8 unlocked;
+void unlock_cup(void){
+    ENABLE_RAM;
+    scores[32]=0x52ac;
+    scores[33]=0xad53;
+    DISABLE_RAM;
+    unlocked=1;
+}
+
 void load_records(void) BANKED{
     ENABLE_RAM;
+    unlocked=scores[32]==0x52ac && scores[33]==0xad53;
     for(u8 i=0;i<3;i++){
         u16 v=scores[3*i];
         if(v>=1500 && v<=2880 && (v^scores[3*i+1])==65535u &&

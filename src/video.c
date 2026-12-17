@@ -68,12 +68,30 @@ void video_on(u8 race){
     DISPLAY_ON;
 }
 
+static void palette(void){
+    const u16 *sky=course==0?sky_pal0:course==1?sky_pal1:sky_pal2;
+    if(tempest){
+        // Cool the coast, keep bright lights and course markings readable.
+        u16 storm[20];
+        for(u8 i=0;i<20;i++){
+            u16 c=i<16?sky[i]:sea_pal[course][i-16];
+            u8 r=c&31,g=(c>>5)&31,b=c>>10;
+            storm[i]=RGB((r+g)>>2, (g*3+b)>>3, 6+((b*3+g)>>3));
+        }
+        set_bkg_palette(0,4,storm);
+        set_bkg_palette(4,4,sea_pal[course]);
+        set_bkg_palette(4,1,storm+16);
+    }else{
+        set_bkg_palette(0,4,sky);
+        set_bkg_palette(4,4,sea_pal[course]);
+    }
+}
+
 void open_track(void){
     video_off();
     SWITCH_ROM(2);
     const u8 *ts = course==0?sky0:course==1?sky1:sky2;
-    set_bkg_palette(0,4,course==0?sky_pal0:course==1?sky_pal1:sky_pal2);
-    set_bkg_palette(4,4,sea_pal[course]);
+    palette();
     set_sprite_palette(0,8,paints);
     set_bkg_data(0,128,ts);
     set_bkg_data(128,64,ts+2048);
@@ -90,7 +108,7 @@ void open_track(void){
     set_bkg_data(192,55,letters);
     set_sprite_data(0,48,boats);
     set_sprite_data(48,48,effects);
-    set_sprite_data(96,12,prizes);
+    set_sprite_data(96,16,prizes);
     memcpy(stream,strips,sizeof(strips));
     set_bkg_tiles(0,6,32,12,stream);
     fill_win_rect(0,0,20,18,192);
@@ -278,6 +296,12 @@ void draw(void){
         u8 z=plane(gap);
         sprite(project(bolt_lane,z),48+z-anim,z>=42?40:64+(z>=30?6:z>=20?4:z>=12?2:0),4,z>=42?2:1);
     }
+    if(distance>46500u && distance<FINISH){
+        u8 z=plane(FINISH-distance);
+        i16 center=project(0,z);
+        sprite(center-z-3,48+z,108,7,1);
+        sprite(center+z+3,48+z,108,7|S_FLIPX,1);
+    }
     // Paired course markers and a bank of directional signs.
     u16 d=256-(distance&255);
     for(u8 i=0;i<4;i++,d+=256){
@@ -289,6 +313,12 @@ void draw(void){
         sprite(x+edge,48+z,t,7|S_FLIPX,1);
         if(i==1 && (curve>20 || curve<-20)){
             sprite(curve>0?x-edge:x+edge,43+z,curve>0?82:80,curve>0?4|S_FLIPX:4,2);
+        }
+    }
+    if(tempest){
+        for(u8 i=0;i<6;i++){
+            u8 age=tick+43*i;
+            sprite((u8)(i*97-(age<<1)),24+((age*5)&63),110,5,1);
         }
     }
     hide_sprites_range(cursor>>2,40);
