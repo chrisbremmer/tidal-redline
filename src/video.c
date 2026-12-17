@@ -90,6 +90,7 @@ void open_track(void){
     set_bkg_data(192,55,letters);
     set_sprite_data(0,48,boats);
     set_sprite_data(48,48,effects);
+    set_sprite_data(96,12,prizes);
     memcpy(stream,strips,sizeof(strips));
     set_bkg_tiles(0,6,32,12,stream);
     fill_win_rect(0,0,20,18,192);
@@ -244,6 +245,14 @@ void draw(void){
         sprite(69,y+13,jet,color,1);
         sprite(91,y+13,jet,color|S_FLIPX,1);
     }
+    if(turbo){
+        u8 travel=(tick*4)&63;
+        sprite(36-(travel>>1),68+travel,104,5,1);
+        sprite(124+(travel>>1),68+travel,104,5|S_FLIPX,1);
+        travel^=32;
+        sprite(56-(travel>>1),68+travel,106,5,1);
+        sprite(104+(travel>>1),68+travel,106,5|S_FLIPX,1);
+    }
     if(stun){
         sprite(60,118,72+4*anim,5,2);
         sprite(100,118,72+4*anim,5,2);
@@ -281,6 +290,18 @@ void draw(void){
         if(i==1 && (curve>20 || curve<-20)){
             sprite(curve>0?x-edge:x+edge,43+z,curve>0?82:80,curve>0?4|S_FLIPX:4,2);
         }
+    }
+    hide_sprites_range(cursor>>2,40);
+}
+void celebrate(void){
+    cursor=0;
+    sprite(80,43-((tick>>4)&1),96,4,3);
+    for(u8 i=0;i<24;i++){
+        u8 t=tick+17*i;
+        u8 x=6*i+8+((t>>2)&7);
+        u8 y=16+((t>>1)&63);
+        if(y<69 && (x<64 || x>96))
+            sprite(x,y,102,(i&3)|((t&8)?S_FLIPX:0),1);
     }
     hide_sprites_range(cursor>>2,40);
 }

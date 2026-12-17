@@ -88,7 +88,7 @@ void bars(void) BANKED{
         text(top,0,"P /6");
         top[1]=193+rank;
     }
-    top[6]=222;
+    top[5]=222; top[6]=229;
     number(top,7,clock_left,2);
     top[9]=221;
     number(top,13,throttle,3);
@@ -104,11 +104,11 @@ void bars(void) BANKED{
         text(top,5,"READY ");
         top[11]=194+((count-1)/50);
     }else if(elapsed<42) text(bottom,13,"GO!");
-    else if(turbo) text(bottom,13,"BURN!");
     else if(message==CHARGE) text(bottom,13,"POWER");
     else if(message==SKIM) text(bottom,13,"SKIM!");
     else if(message==SPLIT) text(bottom,13,"HALF");
     else if(message==IMPACT) text(bottom,13,"CRASH");
+    else if(turbo) text(bottom,13,"BURN!");
     else if(message==DRAFT) text(bottom,13,"DRAFT");
     else{
         number(bottom,14,((distance>>8)*100u)/192u,2);
@@ -119,6 +119,8 @@ void bars(void) BANKED{
 void panel(void) BANKED{
     hide_sprites_range(0,40);
     fill_win_rect(0,0,20,12,192);
+    fill_win_rect(0,0,20,1,246);
+    fill_win_rect(0,10,20,1,246);
     if(state==PAUSED){
         line(1,"- PAUSED -");
         line(3,names[course]);
@@ -143,6 +145,7 @@ void panel(void) BANKED{
             number(row,14,points,2);
             set_win_tiles(0,7,20,1,row);
         }else if(personal) line(7,"NEW RECORD!");
+        else if(!trial && !won) line(7,course==0?"TARGET TOP 3":course==1?"TARGET TOP 2":"TARGET FIRST");
         line(9,state==CUP_WIN?"A  TITLE":(won && !trial)?"A NEXT   B TITLE":"A RETRY   B TITLE");
     }
     WY_REG=56;

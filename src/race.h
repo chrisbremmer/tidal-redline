@@ -34,6 +34,7 @@ void open_track(void);
 void video_on(u8 race);
 void video_off(void);
 void draw(void);
+void celebrate(void);
 void raster(void);
 void present(void);
 void text(u8 *row,u8 x,const char *s);

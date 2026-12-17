@@ -52,20 +52,37 @@ def water():
                 out=u-z
                 if out>=0:
                     ink=1 if (d>>3)&1 else 0
-                    if out<7:
-                        ink=3 if out<2 else (2 if d&8 else 1)
+                    if out<5:
+                        ink=3 if out<1 else (2 if d&8 else 1)
                 else:
                     ink=(d>>3)&1
                     if d%16==0: ink=2
-                    if out>=-2: ink=3
+                    if out>=-1: ink=3
                 im.putpixel((x,y),ink)
         for y in range(0,96,8):
             row=[]
             for x in range(0,128,8):
+                # Only add ripples to flat spans. Reuse a small set of
+                # highlights across all distances and eight animation phases.
+                if abs(120-x-y)>16:
+                    outside=120-x>y
+                    if outside or len(im.crop((x,y,x+8,y+8)).getcolors())==1:
+                        style=(x//8*5+y//8*7+phase*((y//40)+1))%8
+                        if outside:
+                            for j in range(8):
+                                for i in range(8):
+                                    im.putpixel((x+i,y+j), int((j+y-phase+style)%6==2))
+                        if style<5:
+                            v=(style*3)%7
+                            for i in range(1+style%4):
+                                im.putpixel((x+2+i,y+v),2)
+                            if style==1:
+                                im.putpixel((x+3,y+v),3)
+                                im.putpixel((x+4,y+v+1),2)
                 t=tile(im,x,y)
                 row.append(tiles.setdefault(t,len(tiles)))
                 outside=128-x>y+16
-                edge=abs(128-x-y-12)<=8
+                edge=abs(128-x-y-12)<=6
                 pal=5 if edge else 6 if outside else 4
                 attrs[y*4+x//8]=8+pal
                 attrs[y*4+31-x//8]=40+pal
@@ -149,5 +166,34 @@ if __name__=="__main__":
     fx=Image.open(OUT/"effects.png")
     emit("effects",[v for y in range(0,96,16) for x in range(0,32,8)
                   for dy in (0,8) for v in tile(fx,x,y+dy)])
+    # Podium trophy, a piece of confetti and two foam streaks.
+    prize=[
+      "......111111111111......",
+      "..11112222222222221111..",
+      ".12..1211222222223...21.",
+      ".12..1211221122223...21.",
+      ".12..1211211112223...21.",
+      "..12.1212221122223..21..",
+      "...122212222222233221...",
+      ".....3222222222333......",
+      ".......322222233........",
+      ".........32223..........",
+      "..........123...........",
+      ".........12223..........",
+      "........1222223.........",
+      "......111111111111......",
+      "......322222222223......",
+      ".....33333333333333.....",
+    ]
+    icons=Image.new("P",(48,16))
+    for y,line in enumerate(prize):
+        for x,pix in enumerate(line):
+            if pix!='.': icons.putpixel((x,y),int(pix))
+        if y<4:
+            icons.putpixel((25+y//2,y),2)
+            icons.putpixel((26+y//2,y),1)
+        icons.putpixel((32+7-y//2,y),1 if y>6 else 2)
+        icons.putpixel((40+7-y//3,y),1 if y>8 else 2)
+    emit("prizes",[v for x in range(0,48,8) for y in (0,8) for v in tile(icons,x,y)])
     skyline()
     if (OUT/"poster.png").exists(): poster()

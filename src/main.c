@@ -48,6 +48,7 @@ static void race_frame(void){
         return;
     }
     if(state==RESULT || state==CUP_WIN){
+        if(state==CUP_WIN) celebrate();
         if(press&J_B) title();
         else if(press&(J_A|J_START)){
             if(state==CUP_WIN) title();
