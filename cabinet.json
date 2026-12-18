@@ -38,7 +38,8 @@
       "version": "Tempest Cup",
       "channel": "development",
       "commit": "616b02546340b485b2486bcd853f56a44d64744b",
-      "sha256": "a5ef13697015fc6b570b8b61294722d3eb869639a65c49ceee5ff956ed826516"
+      "sha256": "a5ef13697015fc6b570b8b61294722d3eb869639a65c49ceee5ff956ed826516",
+      "tests": "Project emulator checks covered all six races, retry, the Tempest unlock and ghost playback after a cold boot. See README.md."
     }
   ],
   "cover": "cabinet/cover.jpg"
